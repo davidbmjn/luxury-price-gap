@@ -4,28 +4,84 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Luxury Price Gap Monitor</title>
-<meta name="description" content="What the same luxury product costs in six countries, and why.">
-<style>
-  :root { color-scheme: light dark; --bg: #f7f8f7; --ink: #17211d; --muted: #55625c; --line: #cfd6d2; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #131816; --ink: #e9eeeb; --muted: #a3afa9; --line: #35403b; }
-  }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 Georgia, serif; }
-  main { max-width: 38rem; margin: 0 auto; padding: 18vh 1.5rem 4rem; }
-  h1 { font-size: clamp(2rem, 7vw, 3.25rem); line-height: 1.1; font-weight: 400; margin: 0 0 1.25rem; text-wrap: balance; }
-  p { margin: 0 0 1rem; }
-  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
-  a { color: inherit; }
-</style>
+<meta name="description" content="What the same luxury product costs in six countries, and how much of the gap tax, exchange rates and US duty explain.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4h13l11 12-12 12L4 16z' fill='%237a1f3d'/%3E%3Ccircle cx='10' cy='10' r='2.4' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <h1>Luxury Price Gap Monitor</h1>
-  <p>The same watch or bag can cost noticeably more in one country than in another. This project asks how much of that gap comes from taxes, tariffs and exchange rates, and how much is left as brand pricing.</p>
-  <p>Work in progress. The first data set is being collected.</p>
-  <footer>
-    <p>An independent student project, not affiliated with any brand. <a href="https://github.com/davidbmjn/luxury-price-gap">Code on GitHub</a></p>
-  </footer>
+<header class="top wrap">
+  <p class="site">Luxury Price Gap Monitor</p>
+  <a href="https://github.com/davidbmjn/luxury-price-gap">Code and data on GitHub</a>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <h1 id="headline">The same bag costs far more in the US than in Germany. The same watch, only a little.</h1>
+    <p class="lead">Both gaps are measured before tax. This project compares 15 luxury products in six countries and splits every gap into tax, exchange rate, US import duty and whatever is left.</p>
+    <p class="status" id="status">First draft</p>
+  </section>
+
+  <section class="board" aria-labelledby="h-map">
+    <div class="map">
+      <h2 id="h-map">Price gap to Germany</h2>
+      <div class="controls">
+        <fieldset class="seg"><legend class="sr">Price basis</legend>
+          <label><input type="radio" name="basis" value="gapBeforeTax" checked><span>Before tax</span></label>
+          <label><input type="radio" name="basis" value="gapShelf"><span>Shelf price</span></label>
+        </fieldset>
+        <label class="pick">Group <select id="group"><option value="">All</option></select></label>
+      </div>
+      <table id="heat"><thead></thead><tbody></tbody></table>
+      <div class="legend">
+        <span class="scale"><span>30% cheaper</span><i id="ramp"></i><span>60% dearer</span></span>
+        <span class="key"><b class="dot"></b> price from a third-party source</span>
+      </div>
+      <p class="note">Select a cell to see what explains it. US shelf prices exclude sales tax. “No ref.” means there is no German or French price to compare with.</p>
+    </div>
+
+    <aside class="ticket" id="ticket" aria-live="polite">
+      <h2 id="t-title"></h2>
+      <p id="t-sum"></p>
+      <div id="fall"></div>
+      <div class="sliders">
+        <label id="l-share"><span>Customs value as a share of the list price <output id="o-share"></output></span>
+          <input type="range" id="share" min="0" max="100" step="5"></label>
+        <label id="l-shift"><span><span><b id="cur-name"></b> against the euro</span> <output id="o-shift"></output></span>
+          <input type="range" id="shift" min="-20" max="20" step="1" value="0"></label>
+        <button type="button" id="reset" hidden>Reset scenario</button>
+      </div>
+      <p class="note" id="t-src"></p>
+    </aside>
+  </section>
+
+  <section aria-labelledby="h-time">
+    <h2 id="h-time">US duties and US price increases since 2025</h2>
+    <p class="measure">The duty on Swiss watches peaked above 40% in autumn 2025. The increases documented here fall mostly in May 2026, when the rate was far lower.</p>
+    <div id="time"></div>
+    <details><summary>Show the price changes as a table</summary><div class="scroll"><table class="plain" id="changes"></table></div></details>
+    <p class="note">Only changes with a dated source appear, so a missing dot does not mean that a price stayed the same. Duties include an approximate base rate of 2.5% for watches and 9% for leather handbags.</p>
+  </section>
+
+  <section class="method" aria-labelledby="h-method">
+    <h2 id="h-method">How the split works</h2>
+    <dl>
+      <dt>Tax</dt><dd>Each price is compared with and without VAT or consumption tax. US list prices have no sales tax in them.</dd>
+      <dt>Exchange rate</dt><dd>Today's ECB rate against its 24-month average. It shows how much of the gap appeared because the currency moved, not because the price did.</dd>
+      <dt>US duty</dt><dd>12.5% on Swiss watches and 10% on EU goods, charged on the customs value. Brands don't publish that value, so 50% of the list price is an assumption. Move the slider to test it.</dd>
+      <dt>Unexplained</dt><dd>Everything else: brand pricing, but also rent, wages, distribution and duties in other countries.</dd>
+    </dl>
+    <h3>Limits</h3>
+    <ul>
+      <li>Prices were collected in December 2026, with AI help, from brand sites, retailers and price guides. Some source pages are older.</li>
+      <li>Three Gucci bags rely partly or fully on prices from the retailer Mytheresa.</li>
+      <li>Louis Vuitton makes some bags in the US, where the import duty would not apply to the finished bag.</li>
+      <li>Where no German price was found, France is the reference.</li>
+      <li>With one brand per group, the data cannot show an effect of the parent company.</li>
+    </ul>
+  </section>
 </main>
+<footer class="wrap"><p>An independent student project by David Baumjohann, built with Claude. Not affiliated with any brand.</p></footer>
+<div id="tip" role="tooltip" hidden></div>
+<script type="module" src="app.js"></script>
 </body>
 </html>

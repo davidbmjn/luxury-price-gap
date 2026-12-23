@@ -36,7 +36,7 @@ jobs:
             git push || echo "::warning::could not save exchange rates"
           fi
       - name: Calculate price gaps
-        run: if [ -f scripts/build.py ]; then python3 scripts/build.py; fi
+        run: python3 scripts/build.py && node scripts/check_model.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

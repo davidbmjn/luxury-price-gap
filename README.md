@@ -2,7 +2,7 @@
 
 What does the same luxury product cost in six countries, and why? This project splits international price gaps into taxes, tariffs, exchange rates and a remainder that includes brand pricing.
 
-Status: first data round done, 73 of 90 prices filled. Prices still need a manual check.
+Status: first draft, 74 of 90 prices filled. 32 of them come from third-party sources.
 
 ## Data
 
@@ -12,6 +12,9 @@ Status: first data round done, 73 of 90 prices filled. Prices still need a manua
 | `data/price_history.csv` | Dated retail prices since 2025, uneven coverage |
 | `data/us_tariffs.csv` | Additional US tariffs on Swiss and EU goods since April 2025 |
 | `data/vat_rates.csv` | Standard VAT or consumption tax rates |
+| `data/base_duties.csv` | Approximate US base duties before 2025 |
+| `data/products.csv` | Short names and origin of each product |
+| `data/fx.csv` | Daily ECB reference rates, updated on weekdays by GitHub Actions |
 
 Only list prices for new goods are recorded, never resale, grey market or discounted prices.
 
@@ -21,8 +24,25 @@ The `confidence` column grades each price:
 - **B**: such a page seen only in a search result, or a dated press report
 - **C**: third-party price guide, or a multi-brand retailer that may set its own prices
 
+## Method
+
+`sql/decompose.sql` splits each gap to Germany (France where no German price exists) into factors that multiply to the full gap:
+
+1. **Tax**: difference in VAT or consumption tax
+2. **Exchange rate**: 24-month average rate divided by today's rate
+3. **US duty**: duty rate times customs value, assumed to be 50% of the list price
+4. **Unexplained**: whatever is left, including brand pricing, rent, wages and distribution
+
+```
+python3 scripts/fetch_fx.py        # exchange rates from api.frankfurter.dev
+python3 scripts/build.py           # runs the SQL in SQLite, writes site/data.json
+node scripts/check_model.mjs       # checks the browser model against the SQL
+python3 -m http.server -d site     # open http://localhost:8000
+```
+
 ## Known limits
 
+- The 24-month average and the 50% customs value are assumptions. The website has a slider for the second one.
 - Gucci Jackie and Ophidia prices, and the Horsebit in DE, US and JP, come from Mytheresa, not from Gucci.
 - US list prices exclude sales tax, the others include VAT.
 - Tariffs apply to the import value, not the retail price. Louis Vuitton also makes some bags in the US, so tariffs may not apply to every bag.
@@ -33,3 +53,5 @@ The `confidence` column grades each price:
 `site/` is published to https://davidbmjn.github.io/luxury-price-gap/ on every push to `main`.
 
 Built with the help of Claude, including AI-assisted price research. Not affiliated with any brand.
+
+The font Jost is included under the SIL Open Font License (`site/fonts/OFL.txt`).
