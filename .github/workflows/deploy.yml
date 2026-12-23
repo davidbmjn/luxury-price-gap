@@ -3,10 +3,12 @@ name: Deploy website
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 17 * * 1-5"   # weekdays, after the ECB publishes new rates
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -22,6 +24,19 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Update exchange rates
+        run: python3 scripts/fetch_fx.py
+      - name: Save exchange rates
+        run: |
+          git add data/fx.csv
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update exchange rates"
+            git push || echo "::warning::could not save exchange rates"
+          fi
+      - name: Calculate price gaps
+        run: if [ -f scripts/build.py ]; then python3 scripts/build.py; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
