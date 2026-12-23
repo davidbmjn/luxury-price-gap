@@ -1,0 +1,7 @@
+country,standard_rate_pct,source
+DE,19,https://europa.eu/youreurope/business/vat-customs/buy-sell/vat-rates/index_de.htm
+FR,20,https://europa.eu/youreurope/business/vat-customs/buy-sell/vat-rates/index_de.htm
+UK,20,https://www.icon.at/fileadmin/user_upload/Service_Lines/INDIRECT_TAX/ICON_Umsatzsteuersaetze_in_Europa_01042026.pdf
+CH,8.1,https://www.weka.ch/themen/finanzen-controlling/mehrwertsteuer/buchfuehrung-und-abrechnung/article/mehrwertsteuersaetze-aktuelle-mwst-saetze-ch-und-eu/
+JP,10,https://trykintsugi.com/de/vat-rates
+US,0,"US list prices exclude sales tax, which varies by state"
