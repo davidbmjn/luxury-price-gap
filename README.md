@@ -1,14 +1,14 @@
 # luxury-price-gap
 
-What does the same luxury product cost in six countries, and why? This project splits international price gaps into taxes, tariffs, exchange rates and a remainder that includes brand pricing.
+What does the same luxury watch cost in six countries, and why? This project splits international price gaps into taxes, tariffs, exchange rates and a remainder that includes brand pricing.
 
-Status: first draft, 74 of 90 prices filled. 32 of them come from third-party sources.
+Status: 70 of 102 prices filled. 20 of them come from third-party or uncertain sources.
 
 ## Data
 
 | File | Content |
 | --- | --- |
-| `data/prices.csv` | Current retail prices: 5 brands, 15 products, 6 countries. Gaps are marked `missing` |
+| `data/prices.csv` | Current retail prices: 9 brands, 17 watches, 6 countries. Gaps are marked `missing` |
 | `data/price_history.csv` | Dated retail prices since 2025, uneven coverage |
 | `data/us_tariffs.csv` | Additional US tariffs on Swiss and EU goods since April 2025 |
 | `data/vat_rates.csv` | Standard VAT or consumption tax rates |
@@ -43,10 +43,12 @@ python3 -m http.server -d site     # open http://localhost:8000
 ## Known limits
 
 - The 24-month average and the 50% customs value are assumptions. The website has a slider for the second one.
-- Gucci Jackie and Ophidia prices, and the Horsebit in DE, US and JP, come from Mytheresa, not from Gucci.
+- Rolex prices outside the US come from price guides, not from Rolex. No French prices were found for most brands.
+- Many brand pages were seen as search result copies, so a recent price change may be missing.
 - US list prices exclude sales tax, the others include VAT.
-- Tariffs apply to the import value, not the retail price. Louis Vuitton also makes some bags in the US, so tariffs may not apply to every bag.
-- With one brand per group, the data cannot show a group effect.
+- Tariffs apply to the import value, not the retail price. Brands do not publish that value.
+- With one to three watches per brand, the data shows patterns and proves no pricing strategy.
+- The project covered bags as well until 25 December 2026. That data is still in the git history.
 
 ## Website
 

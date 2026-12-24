@@ -1,9 +1,9 @@
 import { decompose } from "./model.js";
+import { profile } from "./profile.js";
 
 const $ = (s) => document.querySelector(s);
 const NAMES = { DE: "Germany", FR: "France", UK: "the UK", CH: "Switzerland", US: "the US", JP: "Japan" };
 const CUR = { USD: "US dollar", CHF: "Swiss franc", GBP: "Pound", JPY: "Yen" };
-const BRAND = { "Louis Vuitton": "--s1", Cartier: "--s2", "Hermès": "--s3" };
 const pct = (x, d = 0) => { const v = (Math.abs(x) * 100).toFixed(d); return (+v === 0 ? "" : x > 0 ? "+" : "−") + v + "%"; };
 const eur = (x) => (x < 0 ? "−" : "") + "€" + Math.round(Math.abs(x)).toLocaleString("en-US");
 const money = (p) => new Intl.NumberFormat("en-US", { style: "currency", currency: p.currency, maximumFractionDigits: 0 }).format(p.price);
@@ -12,7 +12,7 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 const data = await (await fetch("data.json")).json();
-const state = { id: "M46975", country: "US", basis: "gapBeforeTax", group: "", share: data.meta.import_share, shifts: {} };
+const state = { id: "310.30.42.50.01.001", country: "US", basis: "gapBeforeTax", group: "", share: data.meta.import_share, shifts: {} };
 const product = (id) => data.products.find((p) => p.id === id);
 const calc = (p, c) => decompose(data, p, c, state.share, state.shifts);
 
@@ -24,11 +24,42 @@ function colour(x) {
   return { bg: `rgb(${c})`, ink: lum > 0.18 ? "#14191f" : "#fff" };
 }
 
+const median = (a) => { const s = [...a].sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+const usGaps = (share, shifts) => data.products.map((p) => ({ p, r: decompose(data, p, "US", share, shifts) })).filter((x) => x.r);
+
 function headline() {
-  const bag = decompose(data, product("M46975"), "US").gapBeforeTax, watch = decompose(data, product("310.30.42.50.01.001"), "US").gapBeforeTax;
-  $("#headline").textContent = `The same bag costs ${Math.round(bag * 100)}% more in the US than in Germany. The same watch, ${Math.round(watch * 100)}%.`;
-  const m = data.meta, d = new Date(m.fx_date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  $("#status").textContent = `First draft: ${m.filled} of ${m.total} prices found, ${m.third_party} of them from third-party sources. Bag: Louis Vuitton Neverfull MM. Watch: Omega Speedmaster. Exchange rates of ${d}.`;
+  const g = usGaps(), gap = median(g.map((x) => x.r.gapBeforeTax)), rest = median(g.map((x) => x.r.fRest - 1)), m = data.meta;
+  const noDuty = median(usGaps(0).map((x) => x.r.fRest - 1));
+  $("#headline").textContent = `A luxury watch typically costs ${Math.round(gap * 100)}% more in the US than in Germany before tax. ` +
+    (Math.abs(rest) < gap / 2 ? "The dollar and import duty can explain most of that." : "The dollar and import duty explain only part of that.");
+  const d = new Date(m.fx_date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const brands = new Set(data.products.map((p) => p.brand)).size;
+  $("#lead").textContent = `This project compares ${data.products.length} watches from ${brands} brands in six countries and splits every price gap into tax, exchange rate, US import duty and whatever is left.`;
+  $("#status").textContent = `Median of ${g.length} watches. If customs values are half the list price, ${pct(rest, 1)} is left unexplained; if duty played no role, ${pct(noDuty, 1)}. ${m.filled} of ${m.total} prices found, ${m.third_party} of them third-party or uncertain. Exchange rates of ${d}.`;
+}
+
+function brands() {
+  const by = {};
+  for (const { p, r } of usGaps(state.share, state.shifts)) (by[p.brand] ??= { gap: [], rest: [], origin: p.origin }).gap.push(r.gapBeforeTax), by[p.brand].rest.push(r.fRest - 1);
+  const rows = Object.entries(by).map(([brand, v]) => ({ brand, n: v.gap.length, origin: v.origin, gap: mean(v.gap), rest: mean(v.rest) })).sort((a, b) => b.rest - a.rest);
+  const box = $("#brands"), W = Math.max(300, box.clientWidth), small = W < 620, L = small ? 118 : 190, R = 46, H = 34, top = 30;
+  const lo = Math.min(-0.05, Math.floor(Math.min(...rows.map((r) => Math.min(r.rest, r.gap))) * 20) / 20), hi = Math.max(0.2, Math.ceil(Math.max(...rows.map((r) => Math.max(r.rest, r.gap))) * 20) / 20);
+  const x = (v) => L + ((v - lo) / (hi - lo)) * (W - L - R), h = top + rows.length * H;
+  let s = "";
+  const step = [0.05, 0.1, 0.2, 0.5].find((q) => (hi - lo) / q <= (small ? 4 : 9)) ?? 1;
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) s += `<line x1="${x(v)}" x2="${x(v)}" y1="${top - 8}" y2="${h}" stroke="${Math.abs(v) < 1e-9 ? "var(--soft)" : "var(--line)"}"/><text class="soft" x="${x(v)}" y="12" text-anchor="middle" font-size="13">${Math.abs(v) < 1e-9 ? "0%" : pct(v)}</text>`;
+  rows.forEach((r, i) => {
+    const y = top + i * H + H / 2 - 4, a = x(r.gap), b = x(r.rest);
+    s += `<g tabindex="0" role="img" data-text="${esc(`${r.brand}, average of ${r.n} ${r.n === 1 ? "watch" : "watches"}
+Before tax ${pct(r.gap, 1)}
+After exchange rate and duty ${pct(r.rest, 1)}
+Made in ${r.origin === "CH" ? "Switzerland" : "Germany"}`)}" aria-label="${esc(`${r.brand}: ${pct(r.gap, 1)} before tax, ${pct(r.rest, 1)} after exchange rate and duty`)}"><rect x="0" y="${y - H / 2}" width="${W}" height="${H}" fill="transparent"/>` +
+      `<text x="0" y="${y + 5}" font-size="${small ? 14 : 16}">${esc(r.brand)}</text><line x1="${a}" x2="${b}" y1="${y}" y2="${y}" stroke="var(--total)" stroke-width="2"/>` +
+      `<circle cx="${a}" cy="${y}" r="6" fill="var(--bg)" stroke="var(--total)" stroke-width="2"/><circle cx="${b}" cy="${y}" r="6.5" fill="var(${r.rest < 0 ? "--down" : "--up"})"/></g>`;
+  });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${h}" role="group" aria-label="US price gap by brand before and after exchange rate and duty">${s}</svg>`;
+  $("#brands-note").textContent = `Averages over one to three watches per brand. Assumes a customs value of ${Math.round(state.share * 100)}% of the list price${Object.values(state.shifts).some(Boolean) ? " and your exchange rate scenario" : ""}. Move the slider above to test it.`;
 }
 
 function heat() {
@@ -42,7 +73,7 @@ function heat() {
       const cell = p.prices[c], r = calc(p, c);
       if (!cell) { html += `<td class="none">no data</td>`; continue; }
       if (!r) { html += `<td class="none" title="No German or French price to compare with">no ref.</td>`; continue; }
-      if (r.refCountry === c) { html += `<td class="ref" data-tip="${p.id}|${c}">${eur(cell.price)}</td>`; continue; }
+      if (r.refCountry === c) { html += `<td class="ref" data-tip="${esc(p.id)}|${c}"><span class="${cell.confidence === "C" ? "c" : ""}">${eur(cell.price)}</span></td>`; continue; }
       const g = r[state.basis], k = colour(g), on = p.id === state.id && c === state.country;
       html += `<td><button type="button" class="${cell.confidence === "C" ? "c" : ""}" style="background:${k.bg};color:${k.ink}" data-id="${esc(p.id)}" data-c="${c}" data-tip="${esc(p.id)}|${c}" aria-pressed="${on}" aria-label="${esc(p.brand + " " + p.name)}, ${NAMES[c]}: ${pct(g)}">${pct(g)}</button></td>`;
     }
@@ -81,38 +112,43 @@ function ticket() {
   $("#cur-name").textContent = CUR[cur] || ""; $("#shift").value = Math.round(sh * 100); $("#o-shift").textContent = sh ? pct(sh) : "today's rate";
   $("#reset").hidden = state.share === data.meta.import_share && !Object.values(state.shifts).some(Boolean);
   document.querySelector(".sliders").hidden = cur === "EUR";
-  $("#t-src").innerHTML = `List price ${money(cell)}. <a href="${esc(cell.url)}" rel="nofollow noopener" target="_blank">${{ brand: "Brand website", authorised_retailer: "Retailer", press: "Price guide or press" }[cell.source]}</a>${cell.date ? ", " + cell.date : ""}. ${cell.confidence === "C" ? "Third-party price, treat with care." : ""}`;
+  $("#t-src").innerHTML = `List price ${money(cell)}. <a href="${esc(cell.url)}" rel="nofollow noopener" target="_blank">${{ brand: "Brand website", authorised_retailer: "Retailer", press: "Price guide or press" }[cell.source]}</a>${cell.date ? ", " + cell.date : ""}. ${cell.confidence === "C" ? "Third-party or uncertain price, treat with care." : ""}${p.prices[r.refCountry].confidence === "C" ? ` The reference price in ${NAMES[r.refCountry]} is third-party or uncertain.` : ""}`;
 }
 
 function time() {
-  const box = $("#time"), W = Math.max(320, box.clientWidth), small = W < 620, L = 40, R = small ? 12 : 150, H1 = 190, G = 54, H2 = 150;
-  const t0 = Date.parse("2025-01-01"), t1 = Date.parse(data.meta.fx_date) + 864e5 * 10, day = (s) => Date.parse(s.length === 7 ? s + "-01" : s);
-  const x = (t) => L + ((t - t0) / (t1 - t0)) * (W - L - R), y1 = (v) => 30 + H1 - (v / 45) * H1, top2 = 30 + H1 + G, y2 = (v) => top2 + H2 - (v / 10) * H2;
+  const box = $("#time"), W = Math.max(300, box.clientWidth), small = W < 620, L = small ? 92 : 150, R = small ? 14 : 130, H1 = 170, rowH = 34;
+  const t0 = Date.parse("2024-12-01"), t1 = Date.parse(data.meta.fx_date) + 864e5 * 10, day = (s) => Date.parse(s.length === 7 ? s + "-01" : s);
+  const x = (t) => L + ((t - t0) / (t1 - t0)) * (W - L - R), y1 = (v) => 34 + H1 - (v / 45) * H1, top2 = 34 + H1 + 58;
   let s = `<text x="0" y="12" font-size="15" font-weight="600">Total US duty, % of customs value</text>`;
   for (const v of [0, 20, 40]) s += `<line x1="${L}" x2="${W - R}" y1="${y1(v)}" y2="${y1(v)}" stroke="var(--line)"/><text class="soft" x="${L - 8}" y="${y1(v) + 5}" text-anchor="end" font-size="13">${v}</text>`;
-  const ends = { CH: ["Swiss watches", "--ink", ""], EU: ["EU handbags", "--soft", "5 4"] };
+  const ends = { CH: ["Made in Switzerland", "--ink", ""], EU: ["Made in Germany", "--soft", "5 4"] };
   for (const o of ["CH", "EU"]) {
     const st = data.duty_steps.filter((d) => d.origin === o).sort((a, b) => a.start.localeCompare(b.start));
-    let d = "", last; st.forEach((q, i) => { const a = x(day(q.start)), b = x(q.end ? day(st[i + 1].start) : t1 - 864e5 * 10); d += `${i ? "L" : "M"}${a} ${y1(q.total)}L${b} ${y1(q.total)}`; last = [b, y1(q.total)]; });
+    let d = "", last; st.forEach((q, i) => { const a = i ? x(day(q.start)) : x(t0), b = x(q.end ? day(st[i + 1].start) : t1 - 864e5 * 10); d += `${i ? "L" : "M"}${a} ${y1(q.total)}L${b} ${y1(q.total)}`; last = [b, y1(q.total)]; });
     s += `<path d="${d}" fill="none" stroke="var(${ends[o][1]})" stroke-width="2" stroke-dasharray="${ends[o][2]}"/>`;
     if (!small) s += `<text x="${last[0] + 8}" y="${last[1] + (o === "CH" ? 0 : 13)}" font-size="14">${ends[o][0]}</text>`;
   }
-  if (small) s += `<g font-size="13"><line x1="${L}" x2="${L + 22}" y1="26" y2="26" stroke="var(--ink)" stroke-width="2"/><text x="${L + 28}" y="30">Swiss watches</text><line x1="${L + 130}" x2="${L + 152}" y1="26" y2="26" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/><text x="${L + 158}" y="30">EU handbags</text></g>`;
-  s += `<text x="0" y="${top2 - 20}" font-size="15" font-weight="600">Documented US price increases, %</text>`;
-  for (const v of [0, 5, 10]) s += `<line x1="${L}" x2="${W - R}" y1="${y2(v)}" y2="${y2(v)}" stroke="var(--line)"/><text class="soft" x="${L - 8}" y="${y2(v) + 5}" text-anchor="end" font-size="13">${v}</text>`;
-  const seen = {};
-  data.us_changes.forEach((c) => {
-    const v = (c.to / c.from - 1) * 100, off = c.brand === "Cartier" ? -4 : c.date.startsWith("2026-05") ? 5 : 0, px = x(day(c.date)) + off, k = c.brand + c.date.slice(0, 7);
-    s += `<line x1="${px}" x2="${px}" y1="${y2(0)}" y2="${y2(v)}" stroke="var(${BRAND[c.brand]})" stroke-width="2"/>`;
-    seen[k] = seen[k] || { px, v: 0, brand: c.brand }; seen[k].v = Math.max(seen[k].v, v);
-  });
-  data.us_changes.forEach((c) => {
-    const v = (c.to / c.from - 1) * 100, off = c.brand === "Cartier" ? -4 : c.date.startsWith("2026-05") ? 5 : 0;
-    s += `<circle cx="${x(day(c.date)) + off}" cy="${y2(v)}" r="5" fill="var(${BRAND[c.brand]})" stroke="var(--bg)" stroke-width="1.5" tabindex="0" role="img" data-text="${esc(`${c.brand} ${c.name}\n$${c.from.toLocaleString("en-US")} to $${c.to.toLocaleString("en-US")} (${pct(v / 100, 1)})\n${c.date}`)}" aria-label="${esc(`${c.brand} ${c.name}, ${c.date}, ${pct(v / 100, 1)}`)}"/>`;
-  });
-  for (const q of Object.values(seen)) { const left = q.brand === "Cartier" || (small && q.px < W * 0.6); s += `<text x="${q.px + (left ? -10 : 10)}" y="${y2(q.v) + (left ? 5 : -4)}" text-anchor="${left ? "end" : "start"}" font-size="14">${q.brand}</text>`; }
-  for (const d of small ? ["2025-01", "2025-10", "2026-07"] : ["2025-01", "2025-04", "2025-07", "2025-10", "2026-01", "2026-04", "2026-07", "2026-10"]) s += `<text class="soft" x="${x(day(d))}" y="${top2 + H2 + 22}" font-size="13" text-anchor="${d === "2025-01" ? "start" : "middle"}">${new Date(day(d)).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })}</text>`;
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${top2 + H2 + 28}" role="group" aria-label="US duties and documented US price increases since January 2025">${s}</svg>`;
+  if (small) s += `<g font-size="13"><line x1="0" x2="22" y1="26" y2="26" stroke="var(--ink)" stroke-width="2"/><text x="27" y="30">Made in Switzerland</text><line x1="158" x2="180" y1="26" y2="26" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/><text x="185" y="30">Made in Germany</text></g>`;
+  s += `<text x="0" y="${top2 - 22}" font-size="15" font-weight="600">Documented US price changes</text>`;
+  const ev = {};
+  for (const c of data.us_changes) if (day(c.date) >= t0) { const k = c.brand + "|" + c.date.slice(0, 7); (ev[k] ??= { brand: c.brand, date: c.date, items: [] }).items.push(c); }
+  const rows = [...new Set(data.products.map((p) => p.brand))].filter((b) => Object.values(ev).some((e) => e.brand === b));
+  rows.forEach((b, i) => { const y = top2 + i * rowH + rowH / 2; s += `<text x="0" y="${y + 5}" font-size="${small ? 13 : 15}">${esc(b === "A. Lange & Söhne" && small ? "A. Lange" : b)}</text><line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/>`; });
+  const y2 = top2 + rows.length * rowH;
+  for (const e of Object.values(ev)) {
+    const y = top2 + rows.indexOf(e.brand) * rowH + rowH / 2, px = x(day(e.date)), v = e.items.map((c) => c.to / c.from - 1).sort((a, b) => a - b), a = pct(v[0]), b = pct(v.at(-1));
+    const label = a === b ? a : `${a} to ${b.slice(1)}`, right = px > W - R - 70;
+    const txt = `${e.brand}, ${e.date}\n` + e.items.map((c) => `${c.name}: $${c.from.toLocaleString("en-US")} to $${c.to.toLocaleString("en-US")} (${pct(c.to / c.from - 1, 1)})`).join("\n");
+    s += `<g tabindex="0" role="img" data-text="${esc(txt)}" aria-label="${esc(txt)}"><circle cx="${px}" cy="${y}" r="12" fill="transparent"/><circle cx="${px}" cy="${y}" r="6" fill="var(--up)" stroke="var(--bg)" stroke-width="2"/><text x="${px + (right ? -9 : 9)}" y="${y - 5}" text-anchor="${right ? "end" : "start"}" font-size="${small ? 12 : 13}">${label}</text></g>`;
+  }
+  for (const d of small ? ["2025-01", "2025-10", "2026-07"] : ["2025-01", "2025-04", "2025-07", "2025-10", "2026-01", "2026-04", "2026-07", "2026-10"]) s += `<text class="soft" x="${x(day(d))}" y="${y2 + 18}" font-size="13" text-anchor="${d === "2025-01" ? "start" : "middle"}">${new Date(day(d)).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })}</text>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${y2 + 26}" role="group" aria-label="US duties and documented US price changes since January 2025">${s}</svg>`;
+}
+
+function footer() {
+  const link = (u, t) => u ? `<a href="${esc(u)}" rel="me noopener">${t}</a>` : "";
+  $("#who").innerHTML = `<p>${[profile.name, ...profile.address].map(esc).join("<br>")}${profile.email ? `<br><a href="mailto:${esc(profile.email)}">${esc(profile.email)}</a>` : ""}</p>`;
+  $("#links").innerHTML = link(profile.github, "GitHub") + link(profile.linkedin, "LinkedIn");
 }
 
 function changes() {
@@ -157,7 +193,6 @@ $("#shift").addEventListener("input", (e) => { state.shifts[product(state.id).pr
 $("#reset").addEventListener("click", () => { state.share = data.meta.import_share; state.shifts = {}; draw(); });
 
 $("#heat").insertAdjacentHTML("afterbegin", `<caption class="sr">Price gap by product and country</caption><colgroup><col class="n">${"<col>".repeat(6)}</colgroup>`);
-const draw = () => { heat(); ticket(); };
-headline(); draw(); time(); changes();
-let w = innerWidth; addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; time(); ticket(); } });
-matchMedia("(prefers-color-scheme:dark)").addEventListener("change", draw);
+const draw = () => { heat(); ticket(); brands(); };
+headline(); draw(); time(); changes(); footer();
+let w = innerWidth; addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; time(); ticket(); brands(); } });

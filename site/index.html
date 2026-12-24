@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Luxury Price Gap Monitor</title>
-<meta name="description" content="What the same luxury product costs in six countries, and how much of the gap tax, exchange rates and US duty explain.">
+<meta name="description" content="What the same luxury watch costs in six countries, and how much of the gap tax, exchange rates and US duty explain.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4h13l11 12-12 12L4 16z' fill='%237a1f3d'/%3E%3Ccircle cx='10' cy='10' r='2.4' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -16,8 +16,8 @@
 </header>
 <main class="wrap">
   <section class="intro">
-    <h1 id="headline">The same bag costs far more in the US than in Germany. The same watch, only a little.</h1>
-    <p class="lead">Both gaps are measured before tax. This project compares 15 luxury products in six countries and splits every gap into tax, exchange rate, US import duty and whatever is left.</p>
+    <h1 id="headline">A luxury watch typically costs more in the US than in Germany before tax. The dollar and import duty can explain most of that.</h1>
+    <p class="lead" id="lead">This project compares luxury watches in six countries and splits every price gap into tax, exchange rate, US import duty and whatever is left.</p>
     <p class="status" id="status">First draft</p>
   </section>
 
@@ -29,12 +29,12 @@
           <label><input type="radio" name="basis" value="gapBeforeTax" checked><span>Before tax</span></label>
           <label><input type="radio" name="basis" value="gapShelf"><span>Shelf price</span></label>
         </fieldset>
-        <label class="pick">Group <select id="group"><option value="">All</option></select></label>
+        <label class="pick">Show <select id="group"><option value="">All groups</option></select></label>
       </div>
       <table id="heat"><thead></thead><tbody></tbody></table>
       <div class="legend">
         <span class="scale"><span>30% cheaper</span><i id="ramp"></i><span>60% dearer</span></span>
-        <span class="key"><b class="dot"></b> price from a third-party source</span>
+        <span class="key"><b class="dot"></b> third-party or uncertain price</span>
       </div>
       <p class="note">Select a cell to see what explains it. US shelf prices exclude sales tax. “No ref.” means there is no German or French price to compare with.</p>
     </div>
@@ -54,12 +54,19 @@
     </aside>
   </section>
 
+  <section aria-labelledby="h-brands">
+    <h2 id="h-brands">What is left of the US price gap, brand by brand</h2>
+    <p class="measure">The open circle is the average gap to Germany before tax. The filled circle is what remains after the exchange rate and US duty. The further right it sits, the less the outside factors explain.</p>
+    <div id="brands"></div>
+    <p class="note" id="brands-note"></p>
+  </section>
+
   <section aria-labelledby="h-time">
     <h2 id="h-time">US duties and US price increases since 2025</h2>
-    <p class="measure">The duty on Swiss watches peaked above 40% in autumn 2025. The increases documented here fall mostly in May 2026, when the rate was far lower.</p>
+    <p class="measure" id="time-text">The duty on Swiss watches peaked above 40% in autumn 2025. Watches made in Germany faced the lower EU rate.</p>
     <div id="time"></div>
     <details><summary>Show the price changes as a table</summary><div class="scroll"><table class="plain" id="changes"></table></div></details>
-    <p class="note">Only changes with a dated source appear, so a missing dot does not mean that a price stayed the same. Duties include an approximate base rate of 2.5% for watches and 9% for leather handbags.</p>
+    <p class="note">Only changes with a dated source appear, so an empty stretch does not mean that prices stayed the same. Duties include an approximate base rate of 2.5%; the legal rate mixes fixed amounts and percentages.</p>
   </section>
 
   <section class="method" aria-labelledby="h-method">
@@ -67,20 +74,25 @@
     <dl>
       <dt>Tax</dt><dd>Each price is compared with and without VAT or consumption tax. US list prices have no sales tax in them.</dd>
       <dt>Exchange rate</dt><dd>Today's ECB rate against its 24-month average. It shows how much of the gap appeared because the currency moved, not because the price did.</dd>
-      <dt>US duty</dt><dd>12.5% on Swiss watches and 10% on EU goods, charged on the customs value. Brands don't publish that value, so 50% of the list price is an assumption. Move the slider to test it.</dd>
+      <dt>US duty</dt><dd>12.5% on watches made in Switzerland and 10% on watches made in Germany, charged on the customs value. Brands don't publish that value, so 50% of the list price is an assumption. Move the slider to test it.</dd>
       <dt>Unexplained</dt><dd>Everything else: brand pricing, but also rent, wages, distribution and duties in other countries.</dd>
     </dl>
     <h3>Limits</h3>
     <ul>
       <li>Prices were collected in December 2026, with AI help, from brand sites, retailers and price guides. Some source pages are older.</li>
-      <li>Three Gucci bags rely partly or fully on prices from the retailer Mytheresa.</li>
-      <li>Louis Vuitton makes some bags in the US, where the import duty would not apply to the finished bag.</li>
       <li>Where no German price was found, France is the reference.</li>
-      <li>With one brand per group, the data cannot show an effect of the parent company.</li>
+      <li>One to three watches per brand are too few to prove a pricing strategy. The brand averages show a pattern, not a test.</li>
     </ul>
   </section>
 </main>
-<footer class="wrap"><p>An independent student project by David Baumjohann, built with Claude. Not affiliated with any brand.</p></footer>
+<footer id="impressum"><div class="wrap">
+  <div>
+    <h2>Impressum</h2>
+    <address id="who"></address>
+    <p class="soft">An independent student project without commercial purpose, built with Claude. Not affiliated with any brand. Brand and model names belong to their owners. Prices are given without guarantee.</p>
+  </div>
+  <nav aria-label="Profiles" id="links"></nav>
+</div></footer>
 <div id="tip" role="tooltip" hidden></div>
 <script type="module" src="app.js"></script>
 </body>

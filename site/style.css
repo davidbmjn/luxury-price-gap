@@ -1,6 +1,6 @@
 @font-face{font-family:Jost;src:url(fonts/jost-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{color-scheme:light;--bg:#fff;--ink:#1d2733;--soft:#566270;--line:#d5dbe1;--wash:#f3f5f7;--mid:#edeff1;--up:#7a1f3d;--down:#1f63b8;--total:#8a96a3;--s1:#257de0;--s2:#f47230;--s3:#00b894}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#17191d;--ink:#eceff2;--soft:#a5afba;--line:#363c44;--wash:#20242a;--mid:#33383f;--up:#e27a97;--down:#6aabf1;--total:#77828e;--s1:#338ced;--s2:#e76624;--s3:#00a888}}
+/* Cream white by design, so there is no dark version. */
+:root{color-scheme:light;--bg:#fbf8f0;--ink:#1f2a2c;--soft:#5d6462;--line:#dcd6c7;--wash:#f1ecdf;--mid:#ebe6da;--up:#7a1f3d;--down:#1f5fa6;--total:#8d9290}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.55 Jost,"Century Gothic",Futura,sans-serif}
 .wrap{max-width:78rem;margin:0 auto;padding-inline:clamp(1rem,4vw,2.5rem)}
@@ -47,7 +47,7 @@ select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li
 .ticket h2{padding-right:1.5rem;margin-bottom:.4rem}
 .ticket p{margin:0 0 1rem}
 .ticket .note{margin:1rem 0 0}
-#fall svg,#time svg{display:block;width:100%;height:auto;overflow:visible}
+#fall svg,#time svg,#brands svg{display:block;width:100%;height:auto;overflow:visible}
 svg text{fill:var(--ink);font-family:inherit;font-variant-numeric:tabular-nums}
 svg .soft{fill:var(--soft)}
 .sliders{border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem;display:grid;gap:.8rem;font-size:.95rem}
@@ -64,9 +64,17 @@ details{margin-top:1rem}summary{cursor:pointer}
 .method dl{display:grid;grid-template-columns:9rem minmax(0,62ch);gap:.7rem 1.5rem;margin:0}
 .method dt{font-weight:600}.method dd{margin:0}
 .method ul{margin:0;padding-left:1.1rem;max-width:72ch}.method li{margin:.25rem 0}
-footer{color:var(--soft);font-size:.92rem;margin-top:4rem!important;padding-block:1.4rem}
+footer{margin-top:clamp(3rem,7vw,5rem);border-top:1px solid var(--line);font-size:.95rem}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem 3rem;padding-block:1.8rem 2.4rem}
+footer h2{font-size:1.1rem;font-weight:600;margin:0 0 .3rem}
+footer p{margin:0 0 .4rem;max-width:62ch}
+footer .soft{color:var(--soft);font-size:.9rem}
+footer nav{display:flex;gap:1.4rem;align-items:start}
+footer address{font-style:normal}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);padding:.5rem .7rem;font-size:.9rem;line-height:1.35;max-width:17rem;border-radius:3px;white-space:pre-line}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-width:60rem){.board{grid-template-columns:minmax(0,1fr)}.ticket{position:static;scroll-margin-top:1rem}}
-@media (max-width:36rem){#heat col.n{width:30%}#heat th{font-size:.85rem}#heat button{font-size:.88rem}#heat .ref{font-size:.76rem}#heat .none{font-size:.7rem}.ticket{padding:1.2rem}.method dl{grid-template-columns:1fr;gap:.1rem}.method dd{margin-bottom:.8rem}}
+@media (max-width:36rem){#heat col.n{width:30%}#heat th{font-size:.85rem}#heat button{font-size:.88rem}#heat .ref{font-size:.76rem}#heat .none{font-size:.7rem}.ticket{padding:1.2rem}footer .wrap{grid-template-columns:1fr}.method dl{grid-template-columns:1fr;gap:.1rem}.method dd{margin-bottom:.8rem}}
 .sliders b{font-weight:400}
+#heat .ref span{position:relative;display:inline-block}#heat .ref .c::after{top:0;right:-8px}
+@media (max-width:36rem){#heat col.n{width:27%}#heat .ref{font-size:.7rem}#heat .none{font-size:.62rem}#heat .ref .c::after{top:-5px;right:0}}
