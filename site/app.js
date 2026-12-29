@@ -1,5 +1,4 @@
 import { decompose } from "./model.js";
-import { profile } from "./profile.js";
 
 const $ = (s) => document.querySelector(s);
 const NAMES = { DE: "Germany", FR: "France", UK: "the UK", CH: "Switzerland", US: "the US", JP: "Japan" };
@@ -150,12 +149,6 @@ function time() {
   box.innerHTML = `<svg viewBox="0 0 ${W} ${y2 + 26}" role="group" aria-label="US duties and documented US price changes since January 2025">${s}</svg>`;
 }
 
-function footer() {
-  const link = (u, t) => u ? `<a href="${esc(u)}" rel="me noopener">${t}</a>` : "";
-  $("#who").innerHTML = `<p>${[profile.name, ...profile.address].map(esc).join("<br>")}${profile.email ? `<br><a href="mailto:${esc(profile.email)}">${esc(profile.email)}</a>` : ""}</p>`;
-  $("#links").innerHTML = link(profile.github, "GitHub") + link(profile.linkedin, "LinkedIn");
-}
-
 function changes() {
   $("#changes").innerHTML = `<thead><tr><th>Date</th><th>Product</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody>` +
     [...data.us_changes].sort((a, b) => a.date.localeCompare(b.date)).map((c) => `<tr><td>${c.date}</td><td>${esc(c.brand + " " + c.name)}</td><td>$${c.from.toLocaleString("en-US")}</td><td>$${c.to.toLocaleString("en-US")}</td><td><a href="${esc(c.url)}" rel="nofollow noopener" target="_blank">${pct(c.to / c.from - 1, 1)}</a></td></tr>`).join("") + "</tbody>";
@@ -200,5 +193,5 @@ $("#reset").addEventListener("click", () => { state.share = data.meta.import_sha
 
 $("#heat").insertAdjacentHTML("afterbegin", `<caption class="sr">Price gap by product and country</caption><colgroup><col class="n">${"<col>".repeat(6)}</colgroup>`);
 const draw = () => { heat(); ticket(); brands(); };
-headline(); draw(); time(); changes(); footer();
+headline(); draw(); time(); changes();
 let w = innerWidth; addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; time(); ticket(); brands(); } });
