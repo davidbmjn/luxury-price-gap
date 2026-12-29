@@ -56,4 +56,4 @@ python3 -m http.server -d site     # open http://localhost:8000
 
 Built with the help of Claude, including AI-assisted price research. Not affiliated with any brand.
 
-The font Jost is included under the SIL Open Font License (`site/fonts/OFL.txt`).
+The fonts Libre Caslon Display and Familjen Grotesk are included under the SIL Open Font License (`site/fonts/OFL-*.txt`).
