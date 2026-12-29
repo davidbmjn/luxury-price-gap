@@ -27,7 +27,7 @@
       <div class="controls">
         <fieldset class="seg"><legend class="sr">Price basis</legend>
           <label><input type="radio" name="basis" value="gapBeforeTax" checked><span>Before tax</span></label>
-          <label><input type="radio" name="basis" value="gapShelf"><span>Shelf price</span></label>
+          <label><input type="radio" name="basis" value="gapShelf"><span>With tax</span></label>
         </fieldset>
         <label class="pick">Show <select id="group"><option value="">All groups</option></select></label>
       </div>
@@ -36,13 +36,14 @@
         <span class="scale"><span>30% cheaper</span><i id="ramp"></i><span>60% dearer</span></span>
         <span class="key"><b class="dot"></b> third-party or uncertain price</span>
       </div>
-      <p class="note">Select a cell to see what explains it. US shelf prices exclude sales tax. “No ref.” means there is no German or French price to compare with.</p>
+      <p class="note">Each cell shows the gap and the price in euros. “Before tax” takes VAT out, “With tax” is the price on the tag; US price tags never include sales tax. Select a cell to see what explains the gap, or a watch name to open it on the brand's website.</p>
     </div>
 
     <aside class="ticket" id="ticket" aria-live="polite">
       <h2 id="t-title"></h2>
       <p id="t-sum"></p>
       <div id="fall"></div>
+      <p class="note" id="t-basis"></p>
       <div class="sliders">
         <label id="l-share"><span>Customs value as a share of the list price <output id="o-share"></output></span>
           <input type="range" id="share" min="0" max="100" step="5"></label>
@@ -56,14 +57,14 @@
 
   <section aria-labelledby="h-brands">
     <h2 id="h-brands">What is left of the US price gap, brand by brand</h2>
-    <p class="measure">The open circle is the average gap to Germany before tax. The filled circle is what remains after the exchange rate and US duty. The further right it sits, the less the outside factors explain.</p>
+    <p class="measure">The open circle is the average gap to Germany before tax. The filled circle is what remains after the exchange rate and US duty. The further right it sits, the less the outside factors explain. Nomos stands out because it uses the same number in euros, pounds and francs, and a higher one in dollars.</p>
     <div id="brands"></div>
     <p class="note" id="brands-note"></p>
   </section>
 
   <section aria-labelledby="h-time">
-    <h2 id="h-time">US duties and US price increases since 2025</h2>
-    <p class="measure" id="time-text">The duty on Swiss watches peaked above 40% in autumn 2025. Watches made in Germany faced the lower EU rate.</p>
+    <h2 id="h-time">US duties and US price changes since 2025</h2>
+    <p class="measure" id="time-text">The duty on Swiss watches peaked above 40% in autumn 2025. Watches made in Germany faced the lower EU rate. Patek Philippe <a href="https://www.watchpro.com/patek-philippe-cuts-prices-in-usa-and-hikes-in-uk/" target="_blank" rel="noopener">cut its US prices</a> in February 2026, after the duty on Swiss watches had come down.</p>
     <div id="time"></div>
     <details><summary>Show the price changes as a table</summary><div class="scroll"><table class="plain" id="changes"></table></div></details>
     <p class="note">Only changes with a dated source appear, so an empty stretch does not mean that prices stayed the same. Duties include an approximate base rate of 2.5%; the legal rate mixes fixed amounts and percentages.</p>

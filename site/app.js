@@ -12,9 +12,12 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 const data = await (await fetch("data.json")).json();
-const state = { id: "310.30.42.50.01.001", country: "US", basis: "gapBeforeTax", group: "", share: data.meta.import_share, shifts: {} };
+const state = { id: "191.032", country: "US", basis: "gapBeforeTax", group: "", share: data.meta.import_share, shifts: {} };
 const product = (id) => data.products.find((p) => p.id === id);
 const calc = (p, c) => decompose(data, p, c, state.share, state.shifts);
+const net = () => state.basis === "gapBeforeTax";
+const taxOf = (c) => 1 + data.vat[c] / 100;
+const shown = (r, c) => (net() ? r.price / taxOf(c) : r.price);   // price in euros as displayed
 
 // colour: blue = cheaper, burgundy = dearer, neutral in the middle
 function colour(x) {
@@ -55,7 +58,7 @@ function brands() {
 Before tax ${pct(r.gap, 1)}
 After exchange rate and duty ${pct(r.rest, 1)}
 Made in ${r.origin === "CH" ? "Switzerland" : "Germany"}`)}" aria-label="${esc(`${r.brand}: ${pct(r.gap, 1)} before tax, ${pct(r.rest, 1)} after exchange rate and duty`)}"><rect x="0" y="${y - H / 2}" width="${W}" height="${H}" fill="transparent"/>` +
-      `<text x="0" y="${y + 5}" font-size="${small ? 14 : 16}">${esc(r.brand)}</text><line x1="${a}" x2="${b}" y1="${y}" y2="${y}" stroke="var(--total)" stroke-width="2"/>` +
+      `<text x="0" y="${y + 5}" font-size="${small ? 14 : 16}">${esc(small && r.brand === "Vacheron Constantin" ? "Vacheron" : r.brand)}</text><line x1="${a}" x2="${b}" y1="${y}" y2="${y}" stroke="var(--total)" stroke-width="2"/>` +
       `<circle cx="${a}" cy="${y}" r="6" fill="var(--bg)" stroke="var(--total)" stroke-width="2"/><circle cx="${b}" cy="${y}" r="6.5" fill="var(${r.rest < 0 ? "--down" : "--up"})"/></g>`;
   });
   box.innerHTML = `<svg viewBox="0 0 ${W} ${h}" role="group" aria-label="US price gap by brand before and after exchange rate and duty">${s}</svg>`;
@@ -68,14 +71,14 @@ function heat() {
   let brand = "", html = "";
   for (const p of data.products.filter((p) => !state.group || p.group === state.group)) {
     if (p.brand !== brand) html += `<tr class="brand"><th colspan="7" scope="colgroup">${(brand = p.brand)}</th></tr>`;
-    html += `<tr><th scope="row">${esc(p.name)}</th>`;
+    html += `<tr><th scope="row"><a href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc(p.brand + " " + p.name)} on the brand's website">${esc(p.name)}</a></th>`;
     for (const c of cs) {
       const cell = p.prices[c], r = calc(p, c);
       if (!cell) { html += `<td class="none">no data</td>`; continue; }
       if (!r) { html += `<td class="none" title="No German or French price to compare with">no ref.</td>`; continue; }
-      if (r.refCountry === c) { html += `<td class="ref" data-tip="${esc(p.id)}|${c}"><span class="${cell.confidence === "C" ? "c" : ""}">${eur(cell.price)}</span></td>`; continue; }
+      if (r.refCountry === c) { html += `<td class="ref" data-tip="${esc(p.id)}|${c}"><span class="${cell.confidence === "C" ? "c" : ""}">${eur(shown(r, c))}</span></td>`; continue; }
       const g = r[state.basis], k = colour(g), on = p.id === state.id && c === state.country;
-      html += `<td><button type="button" class="${cell.confidence === "C" ? "c" : ""}" style="background:${k.bg};color:${k.ink}" data-id="${esc(p.id)}" data-c="${c}" data-tip="${esc(p.id)}|${c}" aria-pressed="${on}" aria-label="${esc(p.brand + " " + p.name)}, ${NAMES[c]}: ${pct(g)}">${pct(g)}</button></td>`;
+      html += `<td><button type="button" class="${cell.confidence === "C" ? "c" : ""}" style="background:${k.bg};color:${k.ink}" data-id="${esc(p.id)}" data-c="${c}" data-tip="${esc(p.id)}|${c}" aria-pressed="${on}" aria-label="${esc(p.brand + " " + p.name)}, ${NAMES[c]}: ${pct(g)}, ${eur(shown(r, c))}"><b>${pct(g)}</b><small>${eur(shown(r, c))}</small></button></td>`;
     }
     html += "</tr>";
   }
@@ -85,14 +88,16 @@ function heat() {
 
 function ticket() {
   const p = product(state.id), c = state.country, cell = p.prices[c], r = calc(p, c), cur = cell.currency;
-  $("#t-title").textContent = `${p.brand} ${p.name} in ${NAMES[c]}`;
-  const rest = r.fRest - 1, g = r.gapBeforeTax, near = Math.abs(g) < 0.005;
-  $("#t-sum").textContent = (near ? `Before tax it costs the same as in ${NAMES[r.refCountry]}. ` : `Before tax it costs ${Math.abs(g * 100).toFixed(0)}% ${g > 0 ? "more" : "less"} than in ${NAMES[r.refCountry]}. `) +
-    `Adjusted for ${c === "US" ? "tax, exchange rate and duty" : cur === "EUR" ? "tax" : "tax and exchange rate"}, ${Math.abs(rest) < 0.005 ? "the difference disappears" : `it ${!near && rest * g > 0 ? "still " : ""}costs ${Math.abs(rest * 100).toFixed(0)}% ${rest > 0 ? "more" : "less"}`}.`;
-  const steps = [["Price in " + NAMES[r.refCountry], r.refPrice, "total"]];
-  let run = r.refPrice;
-  for (const [label, f] of [["Tax", r.fTax], ["Exchange rate", r.fFx], ...(c === "US" ? [["US duty", r.fDuty]] : []), ["Unexplained", r.fRest]]) { steps.push([label, run * f - run, "step", run]); run *= f; }
-  steps.push(["Price in " + NAMES[c], r.price, "total"]);
+  $("#t-title").innerHTML = `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.brand + " " + p.name)}</a> in ${NAMES[c]}`;
+  const rest = r.fRest - 1, g = r[state.basis], near = Math.abs(g) < 0.005;
+  $("#t-sum").textContent = (near ? `${net() ? "Before tax" : "On the price tag"} it costs the same as in ${NAMES[r.refCountry]}. ` : `${net() ? "Before tax" : "On the price tag"} it costs ${Math.abs(g * 100).toFixed(0)}% ${g > 0 ? "more" : "less"} than in ${NAMES[r.refCountry]}. `) +
+    (net() && cur === "EUR" ? "" : `Adjusted for ${[...(net() ? [] : ["tax"]), ...(cur === "EUR" ? [] : ["exchange rate"]), ...(c === "US" ? ["duty"] : [])].join(", ").replace(/, ([^,]*)$/, " and $1") || "tax"}, ${Math.abs(rest) < 0.005 ? "the difference disappears" : `it ${!near && rest * g > 0 ? "still " : ""}costs ${Math.abs(rest * 100).toFixed(0)}% ${rest > 0 ? "more" : "less"}`}.`);
+  const start = net() ? r.refPrice / taxOf(r.refCountry) : r.refPrice;
+  const steps = [["Price in " + NAMES[r.refCountry], start, "total"]];
+  let run = start;
+  for (const [label, f] of [...(net() ? [] : [["Tax", r.fTax]]), ...(cur === "EUR" ? [] : [["Exchange rate", r.fFx]]), ...(c === "US" ? [["US duty", r.fDuty]] : []), ["Unexplained", r.fRest]]) { steps.push([label, run * f - run, "step", run]); run *= f; }
+  steps.push(["Price in " + NAMES[c], shown(r, c), "total"]);
+  $("#t-basis").textContent = net() ? "All amounts in euros, without VAT or sales tax." : c === "US" ? "All amounts in euros. The German price includes VAT, the US price has no sales tax in it." : "All amounts in euros, including VAT or consumption tax.";
   let lo = Infinity, hi = 0;
   for (const [, v, t, s] of steps) { const e = t === "total" ? v : s + v; hi = Math.max(hi, e); lo = Math.min(lo, e); }
   const W = Math.max(280, $("#fall").clientWidth), L = 124, R = 62, H = 38, x = (v) => L + (v / hi) * (W - L - R);
@@ -133,13 +138,13 @@ function time() {
   const ev = {};
   for (const c of data.us_changes) if (day(c.date) >= t0) { const k = c.brand + "|" + c.date.slice(0, 7); (ev[k] ??= { brand: c.brand, date: c.date, items: [] }).items.push(c); }
   const rows = [...new Set(data.products.map((p) => p.brand))].filter((b) => Object.values(ev).some((e) => e.brand === b));
-  rows.forEach((b, i) => { const y = top2 + i * rowH + rowH / 2; s += `<text x="0" y="${y + 5}" font-size="${small ? 13 : 15}">${esc(b === "A. Lange & Söhne" && small ? "A. Lange" : b)}</text><line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/>`; });
+  rows.forEach((b, i) => { const y = top2 + i * rowH + rowH / 2; s += `<text x="0" y="${y + 5}" font-size="${small ? 13 : 15}">${esc(small ? ({ "A. Lange & Söhne": "A. Lange", "Patek Philippe": "Patek", "Vacheron Constantin": "Vacheron" }[b] ?? b) : b)}</text><line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/>`; });
   const y2 = top2 + rows.length * rowH;
   for (const e of Object.values(ev)) {
     const y = top2 + rows.indexOf(e.brand) * rowH + rowH / 2, px = x(day(e.date)), v = e.items.map((c) => c.to / c.from - 1).sort((a, b) => a - b), a = pct(v[0]), b = pct(v.at(-1));
     const label = a === b ? a : `${a} to ${b.slice(1)}`, right = px > W - R - 70;
     const txt = `${e.brand}, ${e.date}\n` + e.items.map((c) => `${c.name}: $${c.from.toLocaleString("en-US")} to $${c.to.toLocaleString("en-US")} (${pct(c.to / c.from - 1, 1)})`).join("\n");
-    s += `<g tabindex="0" role="img" data-text="${esc(txt)}" aria-label="${esc(txt)}"><circle cx="${px}" cy="${y}" r="12" fill="transparent"/><circle cx="${px}" cy="${y}" r="6" fill="var(--up)" stroke="var(--bg)" stroke-width="2"/><text x="${px + (right ? -9 : 9)}" y="${y - 5}" text-anchor="${right ? "end" : "start"}" font-size="${small ? 12 : 13}">${label}</text></g>`;
+    s += `<g tabindex="0" role="img" data-text="${esc(txt)}" aria-label="${esc(txt)}"><circle cx="${px}" cy="${y}" r="12" fill="transparent"/><circle cx="${px}" cy="${y}" r="6" fill="var(${v[0] < 0 ? "--down" : "--up"})" stroke="var(--bg)" stroke-width="2"/><text x="${px + (right ? -9 : 9)}" y="${y - 5}" text-anchor="${right ? "end" : "start"}" font-size="${small ? 12 : 13}">${label}</text></g>`;
   }
   for (const d of small ? ["2025-01", "2025-10", "2026-07"] : ["2025-01", "2025-04", "2025-07", "2025-10", "2026-01", "2026-04", "2026-07", "2026-10"]) s += `<text class="soft" x="${x(day(d))}" y="${y2 + 18}" font-size="13" text-anchor="${d === "2025-01" ? "start" : "middle"}">${new Date(day(d)).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })}</text>`;
   box.innerHTML = `<svg viewBox="0 0 ${W} ${y2 + 26}" role="group" aria-label="US duties and documented US price changes since January 2025">${s}</svg>`;
@@ -161,7 +166,7 @@ function showTip(el) {
   let text = el.dataset.text;
   if (el.dataset.tip) {
     const [id, c] = el.dataset.tip.split("|"), p = product(id), q = p.prices[c], r = calc(p, c);
-    text = `${p.brand} ${p.name}, ${NAMES[c]}\nList price ${money(q)}${q.currency === "EUR" ? "" : ` = ${eur(r.price)}`}` + (r.refCountry === c ? "\nReference price" : `\nBefore tax ${pct(r.gapBeforeTax)}, shelf price ${pct(r.gapShelf)}`);
+    text = `${p.brand} ${p.name}, ${NAMES[c]}\nList price ${money(q)}${q.currency === "EUR" ? "" : ` = ${eur(r.price)}`}` + `\n${c === "US" ? "No sales tax included" : `Without tax ${eur(r.price / taxOf(c))}`}` + (r.refCountry === c ? "\nReference price" : `\nBefore tax ${pct(r.gapBeforeTax)}, shelf price ${pct(r.gapShelf)}`);
   }
   tip.textContent = text; tip.hidden = false;
   const b = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
@@ -181,7 +186,7 @@ $("#heat").addEventListener("click", (e) => {
   document.querySelector('#heat [aria-pressed="true"]')?.focus({ preventScroll: true });
   if (matchMedia("(max-width:60rem)").matches) $("#ticket").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
 });
-document.querySelectorAll("[name=basis]").forEach((i) => i.addEventListener("change", () => { state.basis = i.value; heat(); }));
+document.querySelectorAll("[name=basis]").forEach((i) => i.addEventListener("change", () => { state.basis = i.value; heat(); ticket(); }));
 $("#group").innerHTML += [...new Set(data.products.map((p) => p.group))].map((g) => `<option>${esc(g)}</option>`).join("");
 $("#group").addEventListener("change", (e) => {
   state.group = e.target.value;

@@ -1,18 +1,21 @@
-reference,short_name,category,origin
-191.032,"Lange 1, pink gold",watch,EU
-201.033,"Saxonia Thin, pink gold",watch,EU
-WSTA0136,"Tank Must, large",watch,CH
-WSSA0029,"Santos, medium",watch,CH
-WSPN0013,"Panthère, small",watch,CH
-IW371605,Portugieser Chronograph,watch,CH
-IW328201,Pilot's Mark XX,watch,CH
-310.30.42.50.01.001,Speedmaster Moonwatch,watch,CH
-210.30.42.20.01.001,Seamaster Diver 300M,watch,CH
-220.10.41.21.01.001,Seamaster Aqua Terra,watch,CH
-L3.781.4.56.6,HydroConquest,watch,CH
-CBS2210.FC6534,Carrera Chronograph,watch,CH
-124060,Submariner,watch,CH
-124270,Explorer 36,watch,CH
-M7939A1A0NU-0001,Black Bay 58,watch,CH
-164,Tangente 38,watch,EU
-737,Club Campus 38,watch,EU
+reference,short_name,category,origin,brand_url
+191.032,"Lange 1, pink gold",watch,EU,https://www.alange-soehne.com/eu-de/timepieces/lange-1/lange-1/lange-1-in-750-pink-gold-191-032
+201.033,"Saxonia Thin, pink gold",watch,EU,https://www.alange-soehne.com/eu-de/timepieces/saxonia/saxonia-thin/saxonia-thin-in-750-pink-gold-201-033
+WSTA0136,"Tank Must, large",watch,CH,https://www.cartier.com/de-de/watches/collections/tank/tank-must-de-cartier-CRWSTA0136
+WSSA0029,"Santos, medium",watch,CH,https://www.cartier.com/de-de/watches/collections/santos-de-cartier/santos-de-cartier-CRWSSA0029
+WSPN0013,"Panthère, small",watch,CH,https://www.cartier.com/de-de/watches/collections/panthere-de-cartier/panthere-de-cartier-CRWSPN0013
+IW371605,Portugieser Chronograph,watch,CH,https://www.iwc.com/eu-de/watches/portugieser/iw371605-portugieser-chronograph
+IW328201,Pilot's Mark XX,watch,CH,https://www.iwc.com/eu-de/watches/pilot-watches/iw328201-pilots-watch-mark-xx
+310.30.42.50.01.001,Speedmaster Moonwatch,watch,CH,https://www.omegawatches.com/de-de/watch-omega-speedmaster-moonwatch-professional-co-axial-master-chronometer-chronograph-42-mm-31030425001001
+210.30.42.20.01.001,Seamaster Diver 300M,watch,CH,https://www.omegawatches.com/de-de/watch-omega-seamaster-diver-300m-co-axial-master-chronometer-42-mm-21030422001001
+220.10.41.21.01.001,Seamaster Aqua Terra,watch,CH,https://www.omegawatches.com/de-de/watch-omega-seamaster-aqua-terra-150m-co-axial-master-chronometer-41-mm-22010412101001
+124060,Submariner,watch,CH,https://www.rolex.com/de/watches/submariner/m124060-0001
+124270,Explorer 36,watch,CH,https://www.rolex.com/de/watches/explorer/m124270-0001
+M7939A1A0NU-0001,Black Bay 58,watch,CH,https://www.tudorwatch.com/en/watches/black-bay-58/m7939a1a0nu-0001
+164,Tangente 38,watch,EU,https://nomos-glashuette.com/en-de/tangente/tangente-38-164
+737,Club Campus 38,watch,EU,https://nomos-glashuette.com/en-de/club/club-campus-38-737
+4520V/210A-B128,"Overseas, steel",watch,CH,https://www.vacheron-constantin.com/de/de/collections/overseas/4520v-210a-b128.html
+4600E/000A-H177,"Fiftysix, steel",watch,CH,https://www.vacheron-constantin.com/de/de/collections/fiftysix/4600e-000a-h177.html
+5811/1G-001,"Nautilus, white gold",watch,CH,https://www.patek.com/en/collection/nautilus/5811-1g-001
+6119G-001,"Calatrava, white gold",watch,CH,https://www.patek.com/en/collection/calatrava/6119g-001
+5167A-001,"Aquanaut, steel",watch,CH,https://www.patek.com/en/collection/aquanaut/5167a-001

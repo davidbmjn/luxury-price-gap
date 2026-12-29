@@ -46,11 +46,18 @@ for ref in dict.fromkeys(r["reference"] for r in prices):
     first = rows[ref, "DE"]
     out_products.append({
         "id": ref, "brand": first["brand"], "group": first["group"], "name": info[ref]["short_name"],
-        "category": info[ref]["category"], "origin": info[ref]["origin"],
+        "category": info[ref]["category"], "origin": info[ref]["origin"], "link": info[ref]["brand_url"],
         "prices": {c: {"price": float(r["price"]), "currency": r["currency"], "confidence": r["confidence"],
                        "url": r["url"], "date": r["date"], "notes": r["notes"], "source": r["source_type"]}
                    for c in COUNTRIES if (r := rows[ref, c])["price"]},
     })
+
+# Order: most expensive brand first (average German price, France as fallback), then most expensive watch
+level = lambda p: (p["prices"].get("DE") or p["prices"]["FR"])["price"]
+by_brand = {}
+for p in out_products:
+    by_brand.setdefault(p["brand"], []).append(level(p))
+out_products.sort(key=lambda p: (-sum(by_brand[p["brand"]]) / len(by_brand[p["brand"]]), p["brand"], -level(p)))
 
 # Documented US price changes: two dated prices of the same product in a row
 changes = []

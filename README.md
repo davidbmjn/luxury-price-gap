@@ -2,18 +2,18 @@
 
 What does the same luxury watch cost in six countries, and why? This project splits international price gaps into taxes, tariffs, exchange rates and a remainder that includes brand pricing.
 
-Status: 70 of 102 prices filled. 20 of them come from third-party or uncertain sources.
+Status: 109 of 120 prices filled, 81 of them from the brands' own websites. 15 come from third-party or uncertain sources.
 
 ## Data
 
 | File | Content |
 | --- | --- |
-| `data/prices.csv` | Current retail prices: 9 brands, 17 watches, 6 countries. Gaps are marked `missing` |
+| `data/prices.csv` | Current retail prices: 9 brands, 20 watches, 6 countries. Gaps are marked `missing` |
 | `data/price_history.csv` | Dated retail prices since 2025, uneven coverage |
 | `data/us_tariffs.csv` | Additional US tariffs on Swiss and EU goods since April 2025 |
 | `data/vat_rates.csv` | Standard VAT or consumption tax rates |
 | `data/base_duties.csv` | Approximate US base duties before 2025 |
-| `data/products.csv` | Short names and origin of each product |
+| `data/products.csv` | Short names, origin and link to the watch on the brand's website |
 | `data/fx.csv` | Daily ECB reference rates, updated on weekdays by GitHub Actions |
 
 Only list prices for new goods are recorded, never resale, grey market or discounted prices.
@@ -43,8 +43,8 @@ python3 -m http.server -d site     # open http://localhost:8000
 ## Known limits
 
 - The 24-month average and the 50% customs value are assumptions. The website has a slider for the second one.
-- Rolex prices outside the US come from price guides, not from Rolex. No French prices were found for most brands.
-- Many brand pages were seen as search result copies, so a recent price change may be missing.
+- Patek Philippe shows prices only for the visitor's own country, so only the German prices come from its website. The others come from price guides.
+- Prices are a snapshot from December 2026 and are not updated automatically.
 - US list prices exclude sales tax, the others include VAT.
 - Tariffs apply to the import value, not the retail price. Brands do not publish that value.
 - With one to three watches per brand, the data shows patterns and proves no pricing strategy.

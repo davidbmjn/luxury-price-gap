@@ -78,3 +78,10 @@ footer address{font-style:normal}
 .sliders b{font-weight:400}
 #heat .ref span{position:relative;display:inline-block}#heat .ref .c::after{top:0;right:-8px}
 @media (max-width:36rem){#heat col.n{width:27%}#heat .ref{font-size:.7rem}#heat .none{font-size:.62rem}#heat .ref .c::after{top:-5px;right:0}}
+#heat th a,.ticket h2 a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.22em;text-decoration-thickness:1px}
+#heat th a:hover,.ticket h2 a:hover{text-decoration-color:currentColor}
+.ticket h2 a{text-decoration-color:var(--total)}
+#heat td,#heat button{height:3rem}#heat button{align-content:center;line-height:1.2}
+#heat button b{font-weight:500}#heat button small{font-size:.8rem}
+.ticket #t-basis{margin:.7rem 0 0}
+@media (max-width:36rem){#heat button b{font-size:.86rem}#heat button small{font-size:.66rem;letter-spacing:-.02em}}
