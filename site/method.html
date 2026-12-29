@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method and limits | Luxury Price Gap Monitor</title>
+<meta name="description" content="How the Luxury Price Gap Monitor splits price gaps, where the prices come from and what the data cannot show.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4h13l11 12-12 12L4 16z' fill='%237a1f3d'/%3E%3Ccircle cx='10' cy='10' r='2.4' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top wrap">
+  <p class="site"><a href="./">Luxury Price Gap Monitor</a></p>
+  <nav aria-label="Project"><a href="./">Back to the results</a><a href="https://github.com/davidbmjn/luxury-price-gap">Code and data</a></nav>
+</header>
+<main class="wrap legal">
+  <h1>Method and limits</h1>
+
+  <h2>How the split works</h2>
+  <p>Every price is compared with the German price of the same watch. The gap is split into four factors that multiply to the full gap.</p>
+  <h3>Tax</h3>
+  <p>Each price is compared with and without VAT or consumption tax. “With tax” is the price on the tag. US price tags have no sales tax in them.</p>
+  <h3>Exchange rate</h3>
+  <p>Today's ECB rate against its 24-month average. It shows how much of the gap appeared because the currency moved, not because the price did.</p>
+  <h3>US duty</h3>
+  <p>12.5% on watches made in Switzerland and 10% on watches made in Germany, charged on the customs value. Brands don't publish that value, so 50% of the list price is an assumption. You can change it on the results page under “Test the assumptions”.</p>
+  <h3>Unexplained</h3>
+  <p>Everything else: brand pricing, but also rent, wages, distribution and duties in other countries.</p>
+
+  <h2>Where the prices come from</h2>
+  <p>Only official list prices for new watches count, never resale or discounted prices. They were collected in December 2026 with AI help, mostly from the brands' own websites. <span id="counts"></span></p>
+  <p>A dot marks prices from a third party, such as a price guide, that the brand's website did not confirm. Every price links to its source.</p>
+
+  <h2>Limits</h2>
+  <ul>
+    <li>One to three watches per brand are too few to prove a pricing strategy. The brand averages show a pattern, not a test.</li>
+    <li>The 24-month average and the 50% customs value are assumptions. Other choices change the result.</li>
+    <li>Prices are a snapshot. Only the exchange rates update by themselves, on weekdays.</li>
+    <li>The duty chart includes an approximate US base rate of 2.5%. The legal rate mixes fixed amounts and percentages.</li>
+    <li>The dates of US price changes come from press reports and price guides, so the list is incomplete.</li>
+  </ul>
+</main>
+<footer><div class="wrap">
+  <p class="soft">An independent student project by David Baumjohann, without commercial purpose, built with Claude. Not affiliated with any brand. Prices are given without guarantee.</p>
+  <nav aria-label="Profiles and legal notice"><a href="https://github.com/davidbmjn" rel="me noopener">GitHub</a><a href="https://www.linkedin.com/in/davidbaumjohann" rel="me noopener">LinkedIn</a><a href="mailto:davidbaumjohann@gmx.de">Email</a><a href="impressum.html">Impressum &amp; Datenschutz</a></nav>
+</div></footer>
+<script type="module">
+const { meta: m } = await (await fetch("data.json")).json();
+const day = new Date(m.fx_date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+document.querySelector("#counts").textContent = `${m.filled} of ${m.total} prices were found, ${m.third_party} of them from third parties. Exchange rates are from ${day}.`;
+</script>
+</body>
+</html>

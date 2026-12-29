@@ -12,31 +12,38 @@
 <body>
 <header class="top wrap">
   <p class="site">Luxury Price Gap Monitor</p>
-  <a href="https://github.com/davidbmjn/luxury-price-gap">Code and data on GitHub</a>
+  <nav aria-label="Project"><a href="method.html">Method and limits</a><a href="https://github.com/davidbmjn/luxury-price-gap">Code and data</a></nav>
 </header>
 <main class="wrap">
   <section class="intro">
     <h1 id="headline">A luxury watch typically costs more in the US than in Germany before tax. The dollar and import duty can explain most of that.</h1>
-    <p class="lead" id="lead">This project compares luxury watches in six countries and splits every price gap into tax, exchange rate, US import duty and whatever is left.</p>
-    <p class="status" id="status">First draft</p>
+    <p class="lead" id="lead">Luxury watches, compared in six countries.</p>
+  </section>
+
+  <section aria-labelledby="h-brands">
+    <h2 id="h-brands">What is left of the US price gap, brand by brand</h2>
+    <p class="keys"><span><i class="ring"></i>Gap to Germany before tax</span><span><i class="full"></i>What remains after exchange rate and US duty (blue if below zero)</span></p>
+    <div id="brands"></div>
+    <p class="note" id="brands-note"></p>
+    <p class="measure after">Nomos stands out because it uses the same number in euros, pounds and francs, and a higher one in dollars.</p>
   </section>
 
   <section class="board" aria-labelledby="h-map">
     <div class="map">
-      <h2 id="h-map">Price gap to Germany</h2>
+      <h2 id="h-map">Price gap to Germany by country</h2>
       <div class="controls">
         <fieldset class="seg"><legend class="sr">Price basis</legend>
           <label><input type="radio" name="basis" value="gapBeforeTax" checked><span>Before tax</span></label>
           <label><input type="radio" name="basis" value="gapShelf"><span>With tax</span></label>
         </fieldset>
-        <label class="pick">Show <select id="group"><option value="">All groups</option></select></label>
+        <label class="check"><input type="checkbox" id="prices"> Show prices in euros</label>
       </div>
-      <table id="heat"><thead></thead><tbody></tbody></table>
+      <table id="heat"><caption class="sr">Price gap to Germany by brand, watch and country</caption><colgroup></colgroup><thead></thead><tbody></tbody></table>
       <div class="legend">
         <span class="scale"><span>30% cheaper</span><i id="ramp"></i><span>60% dearer</span></span>
-        <span class="key"><b class="dot"></b> price from a third party, not confirmed by the brand</span>
+        <span class="key"><b class="dot"></b> includes a third-party price</span>
       </div>
-      <p class="note">Each cell shows the gap and the price in euros. “Before tax” takes VAT out, “With tax” is the price on the tag; US price tags never include sales tax. Select a cell to see what explains the gap, or a watch name to open it on the brand's website.</p>
+      <p class="note">Open a brand to see its watches, then select a cell to see what explains the gap. Watch names lead to the brand's website.</p>
     </div>
 
     <aside class="ticket" id="ticket" aria-live="polite">
@@ -44,46 +51,25 @@
       <p id="t-sum"></p>
       <div id="fall"></div>
       <p class="note" id="t-basis"></p>
-      <div class="sliders">
-        <label id="l-share"><span>Customs value as a share of the list price <output id="o-share"></output></span>
-          <input type="range" id="share" min="0" max="100" step="5"></label>
-        <label id="l-shift"><span><span><b id="cur-name"></b> against the euro</span> <output id="o-shift"></output></span>
-          <input type="range" id="shift" min="-20" max="20" step="1" value="0"></label>
-        <button type="button" id="reset" hidden>Reset scenario</button>
-      </div>
+      <details id="assume"><summary>Test the assumptions</summary>
+        <div class="sliders">
+          <label id="l-share"><span>Customs value as a share of the list price <output id="o-share"></output></span>
+            <input type="range" id="share" min="0" max="100" step="5"></label>
+          <label id="l-shift"><span><span><b id="cur-name"></b> against the euro</span> <output id="o-shift"></output></span>
+            <input type="range" id="shift" min="-20" max="20" step="1" value="0"></label>
+          <button type="button" id="reset" hidden>Reset scenario</button>
+        </div>
+      </details>
       <p class="note" id="t-src"></p>
     </aside>
   </section>
 
-  <section aria-labelledby="h-brands">
-    <h2 id="h-brands">What is left of the US price gap, brand by brand</h2>
-    <p class="measure">The open circle is the average gap to Germany before tax. The filled circle is what remains after the exchange rate and US duty. The further right it sits, the less the outside factors explain. Nomos stands out because it uses the same number in euros, pounds and francs, and a higher one in dollars.</p>
-    <div id="brands"></div>
-    <p class="note" id="brands-note"></p>
-  </section>
-
   <section aria-labelledby="h-time">
     <h2 id="h-time">US duties and US price changes since 2025</h2>
-    <p class="measure" id="time-text">The duty on Swiss watches peaked above 40% in autumn 2025. Watches made in Germany faced the lower EU rate. Patek Philippe <a href="https://www.watchpro.com/patek-philippe-cuts-prices-in-usa-and-hikes-in-uk/" target="_blank" rel="noopener">cut its US prices</a> in February 2026, after the duty on Swiss watches had come down.</p>
+    <p class="measure" id="time-text">The duty on Swiss watches peaked above 40% in autumn 2025. Patek Philippe <a href="https://www.watchpro.com/patek-philippe-cuts-prices-in-usa-and-hikes-in-uk/" target="_blank" rel="noopener">cut its US prices</a> in February 2026, after it had come down.</p>
     <div id="time"></div>
     <details><summary>Show the price changes as a table</summary><div class="scroll"><table class="plain" id="changes"></table></div></details>
-    <p class="note">Only changes with a dated source appear, so an empty stretch does not mean that prices stayed the same. Duties include an approximate base rate of 2.5%; the legal rate mixes fixed amounts and percentages.</p>
-  </section>
-
-  <section class="method" aria-labelledby="h-method">
-    <h2 id="h-method">How the split works</h2>
-    <dl>
-      <dt>Tax</dt><dd>Each price is compared with and without VAT or consumption tax. US list prices have no sales tax in them.</dd>
-      <dt>Exchange rate</dt><dd>Today's ECB rate against its 24-month average. It shows how much of the gap appeared because the currency moved, not because the price did.</dd>
-      <dt>US duty</dt><dd>12.5% on watches made in Switzerland and 10% on watches made in Germany, charged on the customs value. Brands don't publish that value, so 50% of the list price is an assumption. Move the slider to test it.</dd>
-      <dt>Unexplained</dt><dd>Everything else: brand pricing, but also rent, wages, distribution and duties in other countries.</dd>
-    </dl>
-    <h3>Limits</h3>
-    <ul>
-      <li>Prices were collected in December 2026, with AI help, from brand sites, retailers and price guides. Some source pages are older.</li>
-      <li>Where no German price was found, France is the reference.</li>
-      <li>One to three watches per brand are too few to prove a pricing strategy. The brand averages show a pattern, not a test.</li>
-    </ul>
+    <p class="note">Only changes with a dated source appear, so an empty stretch does not mean that prices stayed the same.</p>
   </section>
 </main>
 <footer><div class="wrap">

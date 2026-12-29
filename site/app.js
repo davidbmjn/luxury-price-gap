@@ -11,7 +11,7 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 const data = await (await fetch("data.json")).json();
-const state = { id: "191.032", country: "US", basis: "gapBeforeTax", group: "", share: data.meta.import_share, shifts: {} };
+const state = { id: "191.032", country: "US", basis: "gapBeforeTax", open: "A. Lange & Söhne", prices: false, share: data.meta.import_share, shifts: {} };
 const product = (id) => data.products.find((p) => p.id === id);
 const calc = (p, c) => decompose(data, p, c, state.share, state.shifts);
 const net = () => state.basis === "gapBeforeTax";
@@ -31,14 +31,11 @@ const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
 const usGaps = (share, shifts) => data.products.map((p) => ({ p, r: decompose(data, p, "US", share, shifts) })).filter((x) => x.r);
 
 function headline() {
-  const g = usGaps(), gap = median(g.map((x) => x.r.gapBeforeTax)), rest = median(g.map((x) => x.r.fRest - 1)), m = data.meta;
-  const noDuty = median(usGaps(0).map((x) => x.r.fRest - 1));
+  const g = usGaps(), gap = median(g.map((x) => x.r.gapBeforeTax)), rest = median(g.map((x) => x.r.fRest - 1));
+  const noDuty = median(usGaps(0).map((x) => x.r.fRest - 1)), brands = new Set(data.products.map((p) => p.brand)).size;
   $("#headline").textContent = `A luxury watch typically costs ${Math.round(gap * 100)}% more in the US than in Germany before tax. ` +
     (Math.abs(rest) < gap / 2 ? "The dollar and import duty can explain most of that." : "The dollar and import duty explain only part of that.");
-  const d = new Date(m.fx_date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const brands = new Set(data.products.map((p) => p.brand)).size;
-  $("#lead").textContent = `This project compares ${data.products.length} watches from ${brands} brands in six countries and splits every price gap into tax, exchange rate, US import duty and whatever is left.`;
-  $("#status").textContent = `Median of ${g.length} watches. If customs values are half the list price, ${pct(rest, 1)} is left unexplained; if duty played no role, ${pct(noDuty, 1)}. ${m.filled} of ${m.total} prices found, ${m.third_party} of them third-party or uncertain. Exchange rates of ${d}.`;
+  $("#lead").textContent = `${data.products.length} watches from ${brands} brands, compared in six countries. About ${pct(rest, 1).replace("+", "")} stays unexplained if customs values are half the list price, ${pct(noDuty, 1).replace("+", "")} if duty played no role.`;
 }
 
 function brands() {
@@ -61,25 +58,39 @@ Made in ${r.origin === "CH" ? "Switzerland" : "Germany"}`)}" aria-label="${esc(`
       `<circle cx="${a}" cy="${y}" r="6" fill="var(--bg)" stroke="var(--total)" stroke-width="2"/><circle cx="${b}" cy="${y}" r="6.5" fill="var(${r.rest < 0 ? "--down" : "--up"})"/></g>`;
   });
   box.innerHTML = `<svg viewBox="0 0 ${W} ${h}" role="group" aria-label="US price gap by brand before and after exchange rate and duty">${s}</svg>`;
-  $("#brands-note").textContent = `Averages over one to three watches per brand. Assumes a customs value of ${Math.round(state.share * 100)}% of the list price${Object.values(state.shifts).some(Boolean) ? " and your exchange rate scenario" : ""}. Move the slider above to test it.`;
+  $("#brands-note").textContent = `Averages of one to three watches per brand, assuming a customs value of ${Math.round(state.share * 100)}% of the list price${Object.values(state.shifts).some(Boolean) ? " and your exchange rate scenario" : ""}. Hover or tap a row for details.`;
 }
 
+const cell = (g, inner, attrs, third) => { const k = colour(g); return `<${attrs.tag} class="cell${third ? " c" : ""}" style="background:${k.bg};color:${k.ink}" ${attrs.rest}>${inner}</${attrs.tag}>`; };
+
 function heat() {
-  const cs = data.countries;
-  $("#heat thead").innerHTML = `<tr><th scope="col"><span class="sr">Product</span></th>${cs.map((c) => `<th scope="col"><abbr title="${NAMES[c]}" style="text-decoration:none">${c}</abbr></th>`).join("")}</tr>`;
-  let brand = "", html = "";
-  for (const p of data.products.filter((p) => !state.group || p.group === state.group)) {
-    if (p.brand !== brand) html += `<tr class="brand"><th colspan="7" scope="colgroup">${(brand = p.brand)}</th></tr>`;
-    html += `<tr><th scope="row"><a href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc(p.brand + " " + p.name)} on the brand's website">${esc(p.name)}</a></th>`;
+  const cs = data.countries.filter((c) => state.prices || c !== "DE"), table = $("#heat");
+  table.classList.toggle("prices", state.prices);
+  $("#heat colgroup").innerHTML = `<col class="n">${"<col>".repeat(cs.length)}`;
+  $("#heat thead").innerHTML = `<tr><th scope="col"><span class="sr">Watch</span></th>${cs.map((c) => `<th scope="col"><abbr title="${NAMES[c]}">${c}</abbr></th>`).join("")}</tr>`;
+  let html = "";
+  for (const brand of new Set(data.products.map((p) => p.brand))) {
+    const ps = data.products.filter((p) => p.brand === brand), open = state.open === brand;
+    html += `<tr class="brand"><th scope="row"><button type="button" class="toggle" data-brand="${esc(brand)}" aria-expanded="${open}"><span>${esc(brand)}<small>${esc(ps[0].group)}</small></span></button></th>`;
     for (const c of cs) {
-      const cell = p.prices[c], r = calc(p, c);
-      if (!cell) { html += `<td class="none">no data</td>`; continue; }
-      if (!r) { html += `<td class="none" title="No German or French price to compare with">no ref.</td>`; continue; }
-      if (r.refCountry === c) { html += `<td class="ref" data-tip="${esc(p.id)}|${c}"><span class="${cell.confidence === "C" ? "c" : ""}">${eur(shown(r, c))}</span></td>`; continue; }
-      const g = r[state.basis], k = colour(g), on = p.id === state.id && c === state.country;
-      html += `<td><button type="button" class="${cell.confidence === "C" ? "c" : ""}" style="background:${k.bg};color:${k.ink}" data-id="${esc(p.id)}" data-c="${c}" data-tip="${esc(p.id)}|${c}" aria-pressed="${on}" aria-label="${esc(p.brand + " " + p.name)}, ${NAMES[c]}: ${pct(g)}, ${eur(shown(r, c))}"><b>${pct(g)}</b><small>${eur(shown(r, c))}</small></button></td>`;
+      const got = ps.map((p) => ({ p, r: calc(p, c) })).filter((x) => x.r && x.r.refCountry !== c);
+      if (!got.length) { html += c === "DE" ? "<td></td>" : `<td class="none">no data</td>`; continue; }
+      const g = mean(got.map((x) => x.r[state.basis])), third = got.some((x) => x.p.prices[c].confidence === "C");
+      const text = `${brand}, ${NAMES[c]}\nAverage of ${got.length} ${got.length === 1 ? "watch" : "watches"}: ${pct(g, 1)}${third ? "\n● Includes prices from a third party" : ""}`;
+      html += `<td>${cell(g, pct(g), { tag: "div", rest: `data-text="${esc(text)}"` }, third)}</td>`;
     }
     html += "</tr>";
+    if (open) for (const p of ps) {
+      html += `<tr class="watch"><th scope="row"><a href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc(p.brand + " " + p.name)} on the brand's website">${esc(p.name)}</a></th>`;
+      for (const c of cs) {
+        const q = p.prices[c], r = calc(p, c);
+        if (!q || !r) { html += `<td class="none">no data</td>`; continue; }
+        if (r.refCountry === c) { html += `<td class="ref" data-tip="${esc(p.id)}|${c}"><span class="${q.confidence === "C" ? "c" : ""}">${eur(shown(r, c))}</span></td>`; continue; }
+        const g = r[state.basis], on = p.id === state.id && c === state.country;
+        html += `<td>${cell(g, `<b>${pct(g)}</b>${state.prices ? `<small>${eur(shown(r, c))}</small>` : ""}`, { tag: "button", rest: `type="button" data-id="${esc(p.id)}" data-c="${c}" data-tip="${esc(p.id)}|${c}" aria-pressed="${on}" aria-label="${esc(p.brand + " " + p.name)}, ${NAMES[c]}: ${pct(g)}, ${eur(shown(r, c))}"` }, q.confidence === "C")}</td>`;
+      }
+      html += "</tr>";
+    }
   }
   $("#heat tbody").innerHTML = html;
   $("#ramp").style.background = `linear-gradient(90deg,${css("--down")},${css("--mid")} 33.3%,${css("--up")})`;
@@ -115,7 +126,7 @@ function ticket() {
   const sh = state.shifts[cur] || 0;
   $("#cur-name").textContent = CUR[cur] || ""; $("#shift").value = Math.round(sh * 100); $("#o-shift").textContent = sh ? pct(sh) : "today's rate";
   $("#reset").hidden = state.share === data.meta.import_share && !Object.values(state.shifts).some(Boolean);
-  document.querySelector(".sliders").hidden = cur === "EUR";
+  $("#assume").hidden = cur === "EUR";
   $("#t-src").innerHTML = `List price ${money(cell)}. <a href="${esc(cell.url)}" rel="nofollow noopener" target="_blank">${{ brand: "Brand website", authorised_retailer: "Retailer", press: "Price guide or press" }[cell.source]}</a>${cell.date ? ", " + cell.date : ""}. ${cell.confidence === "C" ? "Third-party or uncertain price, treat with care." : ""}${p.prices[r.refCountry].confidence === "C" ? ` The reference price in ${NAMES[r.refCountry]} is third-party or uncertain.` : ""}`;
 }
 
@@ -175,23 +186,27 @@ addEventListener("scroll", () => (tip.hidden = true), { passive: true });
 addEventListener("keydown", (e) => e.key === "Escape" && (tip.hidden = true));
 
 $("#heat").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  state.id = b.dataset.id; state.country = b.dataset.c; draw();
-  document.querySelector('#heat [aria-pressed="true"]')?.focus({ preventScroll: true });
-  if (matchMedia("(max-width:60rem)").matches) $("#ticket").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  const b = e.target.closest("button[data-id]"), row = e.target.closest("tr.brand");
+  if (b) {
+    state.id = b.dataset.id; state.country = b.dataset.c; draw();
+    $('#heat [aria-pressed="true"]')?.focus({ preventScroll: true });
+    if (matchMedia("(max-width:60rem)").matches) $("#ticket").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  } else if (row) {
+    const brand = row.querySelector(".toggle").dataset.brand;
+    state.open = state.open === brand ? "" : brand;
+    if (state.open && product(state.id).brand !== brand) { state.id = data.products.find((p) => p.brand === brand && p.prices.US).id; state.country = "US"; }
+    draw();
+    const t = [...document.querySelectorAll("#heat .toggle")].find((x) => x.dataset.brand === brand);
+    t.focus({ preventScroll: true });
+    if (t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: "start" });
+  }
 });
 document.querySelectorAll("[name=basis]").forEach((i) => i.addEventListener("change", () => { state.basis = i.value; heat(); ticket(); }));
-$("#group").innerHTML += [...new Set(data.products.map((p) => p.group))].map((g) => `<option>${esc(g)}</option>`).join("");
-$("#group").addEventListener("change", (e) => {
-  state.group = e.target.value;
-  if (state.group && product(state.id).group !== state.group) { const p = data.products.find((p) => p.group === state.group && p.prices.US); state.id = p.id; state.country = "US"; }
-  draw();
-});
+$("#prices").addEventListener("change", (e) => { state.prices = e.target.checked; heat(); });
 $("#share").addEventListener("input", (e) => { state.share = e.target.value / 100; draw(); });
 $("#shift").addEventListener("input", (e) => { state.shifts[product(state.id).prices[state.country].currency] = e.target.value / 100; draw(); });
 $("#reset").addEventListener("click", () => { state.share = data.meta.import_share; state.shifts = {}; draw(); });
 
-$("#heat").insertAdjacentHTML("afterbegin", `<caption class="sr">Price gap by product and country</caption><colgroup><col class="n">${"<col>".repeat(6)}</colgroup>`);
 const draw = () => { heat(); ticket(); brands(); };
 headline(); draw(); time(); changes();
 let w = innerWidth; addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; time(); ticket(); brands(); } });
