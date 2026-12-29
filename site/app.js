@@ -167,6 +167,7 @@ function showTip(el) {
   if (el.dataset.tip) {
     const [id, c] = el.dataset.tip.split("|"), p = product(id), q = p.prices[c], r = calc(p, c);
     text = `${p.brand} ${p.name}, ${NAMES[c]}\nList price ${money(q)}${q.currency === "EUR" ? "" : ` = ${eur(r.price)}`}` + `\n${c === "US" ? "No sales tax included" : `Without tax ${eur(r.price / taxOf(c))}`}` + (r.refCountry === c ? "\nReference price" : `\nBefore tax ${pct(r.gapBeforeTax)}, shelf price ${pct(r.gapShelf)}`);
+    if (q.confidence === "C") text += "\n● Price from a third party, not confirmed by the brand";
   }
   tip.textContent = text; tip.hidden = false;
   const b = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
